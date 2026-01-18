@@ -152,38 +152,46 @@ async function postToSlack(lead) {
 // Save to Notion
 async function saveToNotion(lead) {
   try {
+    const properties = {
+      'Name': {
+        title: [{ text: { content: lead.name || 'Unnamed Lead' } }]
+      },
+      'Status': {
+        select: { name: 'New Lead' }
+      },
+      'Address': {
+        rich_text: [{ text: { content: lead.address || '' } }]
+      },
+      'Notes': {
+        rich_text: [{ text: { content: lead.notes || '' } }]
+      }
+    };
+
+    // Add phone if exists
+    if (lead.phone) {
+      properties['Phone'] = { phone_number: lead.phone };
+    }
+
+    // Add email if exists
+    if (lead.email) {
+      properties['Email'] = { email: lead.email };
+    }
+
+    // Add amount if exists (your db uses "Amount" not "Value")
+    if (lead.value) {
+      properties['Amount'] = {
+        rich_text: [{ text: { content: lead.value } }]
+      };
+    }
+
     await notion.pages.create({
       parent: { database_id: NOTION_DATABASE_ID },
-      properties: {
-        'Name': {
-          title: [{ text: { content: lead.name || 'Unnamed Lead' } }]
-        },
-        'Phone': {
-          phone_number: lead.phone || null
-        },
-        'Address': {
-          rich_text: [{ text: { content: lead.address || '' } }]
-        },
-        'Email': {
-          email: lead.email || null
-        },
-        'Status': {
-          select: { name: 'New Lead' }
-        },
-        'Source': {
-          rich_text: [{ text: { content: lead.doorKnocker } }]
-        },
-        'Notes': {
-          rich_text: [{ text: { content: lead.notes || '' } }]
-        },
-        'Value': {
-          rich_text: [{ text: { content: lead.value || '' } }]
-        }
-      }
+      properties
     });
     console.log('✅ Saved to Notion');
   } catch (error) {
     console.error('❌ Notion save failed:', error.message);
+    console.error('Full error:', error);
   }
 }
 
